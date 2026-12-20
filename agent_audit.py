@@ -86,11 +86,16 @@ def model_reference(model):
     return None
 
 # Public, reproducible author measurements (no account/session identifiers).
-# Both windows are 5 minutes, but not matched tasks or simultaneous runs.
+# Pi calibration uses token-weighted cache reuse and mean output per call.
+# Keep the separate wall-clock trial for the explicit elapsed-time example only.
 MIGRATION_REFERENCE = {
     "author": "Mirko Brombin",
     "date": "2026-12-20",
     "pi_deepseek": {"harness":"Pi (native)", "provider":"Ollama Cloud", "model":"DeepSeek V4.1 Flash 1214",
+                    "source":"builtin-pi-1214-4283","minutes":375.6108166666666,"time_basis":"active",
+                    "requests":4283,"fresh_input":9190943,"cached_input":954734976,
+                    "cache_write":0,"output":2398437},
+    "pi_elapsed": {"harness":"Pi (native)", "provider":"Ollama Cloud", "model":"DeepSeek V4.1 Flash 1214",
                     "minutes":90,"windows":3,"requests":119,"fresh_input":355127,"cached_input":18177024,
                     "cache_write":0,"output":80028},
     "bito_1214":"https://bito.ai/blog/deepseek-v4-1-flash-1214-vs-1017/",
@@ -2542,7 +2547,8 @@ ANALYZERS = {
 def migration_profiles(reports):
     result={}
     for harness,key in [("pi","pi_deepseek"),("claude","target_sample")]:
-        result[harness]={"reference":MIGRATION_REFERENCE[key],"personalized":None}
+        result[harness]={"reference":MIGRATION_REFERENCE[key],"personalized":None,
+                         "elapsed":MIGRATION_REFERENCE["pi_elapsed" if harness=="pi" else key]}
         candidates=[]
         for aid,r in reports.items():
             a=projection_usage(r) or r.get("active_usage") or {}
@@ -2597,10 +2603,15 @@ def compute_projections(
     monthly=all(r.get("last_30_days") is not None for r in valid.values())
     manual_off=offpeak_share
     offpeak_share=offpeak_share or 0
-    can_scale=bool(valid) and all(source_pace(r) for r in valid.values())
+    can_scale=bool(valid) and (monthly or all(source_pace(r) for r in valid.values()))
     if scenario=="auto":
-        scenario="personalized" if profile["personalized"] else "calibrated" if can_scale else "reference"
-    sample=profile["personalized"] if scenario in ("personalized","pooled") else profile["reference"]
+        scenario="personalized" if target_harness!="pi" and profile["personalized"] else "calibrated" if can_scale else "reference"
+    if scenario in ("personalized","pooled"):
+        sample=profile["personalized"]
+    elif scenario=="reference":
+        sample=profile.get("elapsed",profile["reference"])
+    else:
+        sample=profile["reference"]
     rpms={}
     def simulate_for(rates: Dict[str, float], hourly_current_usd: float, mean_out: float, p95_ctx: float, hours_per_day, days_per_month, slots, peak_rpm, observed=None) -> Dict[str, Any]:
         monthly_minutes = hours_per_day * days_per_month * 60.0
@@ -3008,7 +3019,7 @@ DISCLAIMER = (
     "provider dashboard before changing plans."
 )
 
-VERSION = "1.0.0"
+VERSION = "1.0.2"
 VIEWER = "https://goopenweights.bromb.in"
 
 
@@ -3075,7 +3086,7 @@ def open_viewer(report, origin=VIEWER, timeout=120):
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Transfer) as server:
         server.timeout = .2
-        link = f"{origin}/#local={server.server_port}.{ticket}"
+        link = f"{origin}/?import#local={server.server_port}.{ticket}"
         print(f"  Opening {origin} · waiting up to {timeout}s for the browser. Ctrl+C stops sharing.")
         if not webbrowser.open_new_tab(link):
             return False
@@ -3497,6 +3508,10 @@ def main() -> None:
         print(f"  Observed target sample {sample['source']}: {sample['requests']:,} calls | ${sample['ollama_repriced_usd']:.2f} repriced at Ollama rates (not an invoice)")
     if best:
         assumptions=comb["assumptions"]
+        src=assumptions["volume_source"]
+        if src.get("source")=="builtin-pi-1214-4283":
+            hit=src["cached_input"]/(src["cached_input"]+src["fresh_input"]+src["cache_write"])
+            print(f"  Built-in Pi + DeepSeek 1214 | {src['requests']:,} calls | {hit:.4%} cached | {src['output']/src['requests']:.2f} output tokens/call")
         maxplan=next(row for row in comb["cloud_options"] if row["provider"]=="Ollama Cloud" and "Max" in row["plan"])
         print(f"  Last 30 dates: {assumptions['monthly_requests']:,.0f} modeled calls | {assumptions['offpeak_share']:.1%} off-peak | {assumptions['peak_slots']} peak session slots")
         print(f"  Ollama Max: ${maxplan['raw_usage_usd']:.2f} usage / ${maxplan['included_credits_usd']:.0f} included | ${maxplan['monthly_usd']:.2f} with extras"+(" | queue risk" if maxplan["constrained"] else ""))
@@ -3508,7 +3523,7 @@ def main() -> None:
             f"{glyph('→','->')} lowest modeled full-coverage cloud cost (including extra usage) for DeepSeek V4.1 Flash 1214: {best['plan'].replace(chr(8212),'-') if ASCII else best['plan']} (${best['monthly_usd']:.2f}/m)"
         )
     print(color("codex","\n  REPORT",True,sys.stdout))
-    print(f"  JSON : {json_path}")
+    print(f"  JSON : {json_path.resolve()}")
     if not args.no_open:
         try:
             if open_viewer(report):
@@ -3516,7 +3531,7 @@ def main() -> None:
                 return
         except (KeyboardInterrupt, OSError) as exc:
             print(f"  Automatic transfer stopped. {exc}", file=sys.stderr)
-        print(f"  Open {VIEWER} and choose {json_path} manually.")
+        print(f"  Open {VIEWER}/?import and choose {json_path} manually.")
 
 
 if __name__ == "__main__":

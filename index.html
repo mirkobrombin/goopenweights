@@ -25,7 +25,7 @@ SOFTWARE.
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src http://127.0.0.1:*; script-src 'sha256-i1pcPK7bzzf/L4zCz9fFKEqNut11Uf0AV/OoE70YbSE='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src http://127.0.0.1:*; script-src 'sha256-BAcuAZ7rMrIINe01Sd7VhDT/1QiVEp+uyDfWiCmj5Nk='; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Go Open Weights | AI coding costs: switch to open-weight models</title>
 <meta name="description" content="Compare Claude Code, Codex and Pi usage against DeepSeek on Ollama Cloud, Fireworks and more. Estimate the cost to switch to open-weight models using your logs.">
@@ -843,12 +843,18 @@ footer details div{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;m
 #welcome #importStatus{font-size:.92rem}
 #welcome #welcomeTitle{font-size:clamp(2rem,4vw,2.85rem)}
 @media(max-width:600px){.mast .brand{flex:1 0 100%}}
+#shareDialog{width:min(720px,94vw);max-height:92dvh;padding:clamp(12px,3vw,24px)}
+#shareCanvas{width:100%;height:auto;display:block;border-radius:var(--radius-lg);border:1px solid var(--border)}
+#shareStatus{font-size:.88rem;color:var(--fg-muted)}
+.shareButtons{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#dock #share:not([hidden])+#next{margin-left:0}
+@media(max-width:620px){#dock:has(#share:not([hidden])) #hint{display:none}#dock #share{margin-left:auto}#dock:has(#share:not([hidden])){gap:5px;padding:8px}#dock:has(#share:not([hidden])) button{font-size:12px;padding:9px 10px}}
 </style>
 
 </head>
 <body><section id="welcome" aria-labelledby="welcomeTitle"><h1 id="welcomeTitle">Go Open Weights</h1>
 <p id="introText">What would it cost to switch to open-weight models? Compare your Claude Code, Codex and Pi usage with DeepSeek across providers.</p>
-<div id="getTool"><a href="./agent_audit.py" download="go-open-weights-v1.0.0.py">Download the Python scanner · v1.0.0</a><code>python3 go-open-weights-v1.0.0.py</code></div>
+<div id="getTool"><a href="./agent_audit.py" download="agent_audit.py">Download the Python scanner · v1.0.2</a><code>python3 agent_audit.py</code></div>
 <p id="notice">I checked benchmarks, pricing and how each agent logs usage, but I may have misread an event or made a mistake in the math. Prices and limits can also change. Please check the numbers against your own logs and provider dashboard before changing plans.</p>
 <button class="primary" id="accept">I understand. Choose report.json</button>
 <input type="file" id="pickReport" accept=".json,application/json" hidden>
@@ -881,12 +887,12 @@ footer details div{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;m
 <details class="box" id="allPlans"><summary>Explore all plans, quotas and overages</summary></details>
 <details class="box" id="proof"><summary>Show the calculation</summary></details>
 </div>
-<div id="dock"><button id="back">← Back</button><span id="hint" aria-live="polite"></span><button class="primary" id="next"></button></div>
+<div id="dock"><button id="back">← Back</button><span id="hint" aria-live="polite"></span><button id="share" type="button" hidden>Share</button><button class="primary" id="next"></button></div>
 </div>
 <div id="full" hidden><div class="intro"><h1>Full report</h1></div>
 <nav class="jump" aria-label="Report sections"><div class="jumpTabs"><a aria-current="location" href="#usage">Usage</a><a href="#current">Costs</a><a href="#migration">Workloads</a><a href="#plans">Plans</a><a href="#advanced">Models &amp; rates</a><a href="#data">JSON</a></div><button id="return">Back to guide</button></nav></div>
 
-<div class="meta" hidden id="meta"></div><button id="export" hidden>Export plan ↓</button><dialog id="formats"><form method="dialog"><button style="float:right" aria-label="Close">×</button></form><h2>Export plan</h2><p id="export-scope"></p><div id="choices"><button data-format="html">HTML <small>Offline interactive report, including usage data and your selections</small></button><button data-format="pdf">PDF <small>Choose Save as PDF in the print dialog</small></button><button data-format="print">Print <small>Printer-friendly plan</small></button><button data-format="md">Markdown <small>Editable summary and tables</small></button><button data-format="csv">CSV <small>Spreadsheet data</small></button></div></dialog>
+<div class="meta" hidden id="meta"></div><button id="export" hidden>Export plan ↓</button><dialog id="shareDialog" aria-labelledby="shareTitle"><form method="dialog"><button aria-label="Close" style="float:right">×</button></form><h2 id="shareTitle">Share your estimate</h2><canvas role="img" id="shareCanvas" width="1200" height="630"></canvas><p id="shareStatus" role="status"></p><div class="shareButtons"><button id="copyCard">Copy image</button><button id="saveCard">Download PNG</button><button class="primary" id="sendCard">Share</button></div></dialog><dialog id="formats"><form method="dialog"><button style="float:right" aria-label="Close">×</button></form><h2>Export plan</h2><p id="export-scope"></p><div id="choices"><button data-format="html">HTML <small>Offline interactive report, including usage data and your selections</small></button><button data-format="pdf">PDF <small>Choose Save as PDF in the print dialog</small></button><button data-format="print">Print <small>Printer-friendly plan</small></button><button data-format="md">Markdown <small>Editable summary and tables</small></button><button data-format="csv">CSV <small>Spreadsheet data</small></button></div></dialog>
 <section class="section" id="usage">
 <h2>Measured usage</h2>
 <p class="muted" id="window-description"></p>
@@ -978,10 +984,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</div><p>Embedded fonts retain their own licenses, included in the HTML source.</p></details><details><summary>Disclaimer</summary><p>I checked benchmarks, pricing and how each agent logs usage, but I may have misread an event or made a mistake in the math. Prices and limits can also change. Please check the numbers against your own logs and provider dashboard before changing plans.</p></details></footer><article id="paper"></article><script type="application/json" id="saved"></script><script>
-const VIEWER_VERSION="1.0.0";
+const VIEWER_VERSION="1.0.2";
 const byId=id=>document.getElementById(id);
 const handoff=/^#local=(\d{1,5})\.([0-9a-f]{64})$/.exec(location.hash);
-if(handoff)history.replaceState(null,"",location.pathname);
+if(handoff)history.replaceState(null,"",location.pathname+location.search);
 const cleanShell=document.documentElement.outerHTML;
 const offline=byId("saved").textContent.trim();
 const viewerTitle="Go Open Weights";
@@ -1005,7 +1011,7 @@ function downloadHTML(payload,name){
  a.download=name+".html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
 
-const embedded = {"cloud_catalog": [{"id": "ollama_cloud", "name": "Ollama Cloud", "billing_model": "Included credits (3× on Pro/Max) + pay-as-you-go", "zdr": "0 days (US/EU)", "url": "https://ollama.com/pricing", "peak_in": 0.3, "peak_cache": 0.006, "peak_out": 1.2, "offpeak_in": 0.15, "offpeak_cache": 0.003, "offpeak_out": 0.6, "offpeak_note": "Off-peak outside 12:00–18:00 UTC Mon–Fri and throughout the weekend", "plans": [{"id": "ollama_payg", "label": "Ollama Cloud — Pay-as-you-go", "monthly_fee": 0.0, "included_credits": 0.0, "notes": "No subscription fee; pay per use"}, {"id": "ollama_pro", "label": "Ollama Cloud — Pro ($20/m → $60 credits)", "monthly_fee": 20.0, "included_credits": 60.0, "notes": "3× credit multiplier up to $60/month"}, {"id": "ollama_max", "label": "Ollama Cloud — Max ($100/m → $300 credits)", "monthly_fee": 100.0, "included_credits": 300.0, "notes": "3× credit multiplier up to $300/month, 10 concurrent requests"}, {"id": "ollama_team", "label": "Ollama Cloud — Team ($500/m → $1,000 credits)", "monthly_fee": 500.0, "included_credits": 1000.0, "notes": "Shared pool, unlimited users"}]}, {"id": "fireworks", "name": "Fireworks AI", "billing_model": "Serverless pay-per-token (Standard / Flex / Spot)", "zdr": "Zero data retention / optional sovereign deployment", "url": "https://fireworks.ai/pricing", "tiers": [{"id": "fw_standard", "label": "Fireworks — Standard (1214)", "in": 0.15, "cache": 0.003, "out": 0.6, "notes": "Session affinity, up to 99.6% cache hit, low latency"}, {"id": "fw_flex", "label": "Fireworks — Flex (1214)", "in": 0.075, "cache": 0.0, "out": 0.6, "notes": "Free cache reads ($0.00); designed for background workloads"}, {"id": "fw_spot", "label": "Fireworks — Spot (1214)", "in": 0.075, "cache": 0.0015, "out": 0.3, "notes": "Spare capacity, retries may be required"}, {"id": "fw_flex_spot", "label": "Fireworks — Flex Spot (1214)", "in": 0.0375, "cache": 0.0, "out": 0.3, "notes": "Tier 3+ and Enterprise only, spare capacity"}]}, {"id": "openrouter", "name": "OpenRouter", "billing_model": "Pay-per-token aggregator (+5.5% credit top-up fee)", "zdr": "Depends on the routed provider (optional ZDR filter)", "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214", "fee_mult": 1.055, "tiers": [{"id": "or_smart", "label": "OpenRouter — Illustrative lower-price route", "in": 0.12, "cache": 0.0024, "out": 0.48, "notes": "Illustrative route quote; actual endpoint rates and availability vary."}, {"id": "or_std", "label": "OpenRouter — Standard routing / high reliability", "in": 0.15, "cache": 0.003, "out": 0.6, "notes": "Primary ZDR endpoints (Fireworks/Baseten/Together) +5.5% fee"}]}, {"id": "opencode", "name": "OpenCode (Go & Console)", "billing_model": "Go subscription (5h/weekly caps) or Console pay-as-you-go", "zdr": "0 days (Go and Console on DeepSeek V4.1 Flash 1214)", "url": "https://opencode.ai/docs/console/go/", "go_peak_in": 0.3, "go_peak_cache": 0.006, "go_peak_out": 1.2, "go_offpeak_in": 0.15, "go_offpeak_cache": 0.003, "go_offpeak_out": 0.6, "plans": [{"id": "oc_go", "label": "OpenCode Go ($10/m → $100 allowance)", "monthly_fee": 10.0, "allowance": 100.0, "cap_5h_pct": 0.2, "cap_week_pct": 0.5, "notes": "Reported compatible with Pi, Claude Code and Codex. Caps: $20/5h, $50/week."}, {"id": "oc_go_plus", "label": "OpenCode Go Plus ($40/m → $200 allowance)", "monthly_fee": 40.0, "allowance": 200.0, "cap_5h_pct": 0.2, "cap_week_pct": 0.5, "notes": "Caps: $40/5h, $100/week. Optional extra usage through Console."}], "console": {"id": "oc_console", "label": "OpenCode Console / formerly Zen (-60% promotion)", "in": 0.12, "cache": 0.0024, "out": 0.48, "fee_mult": 1.046, "notes": "Prepaid (+4.6% + $0.31 top-up fee), no 5h/weekly cap"}}], "local_profiles": [{"id": "local_magnitude_3090", "name": "Local Budget — 1× RTX 3090 (24 GB) + 64 GB RAM + NVMe (Magnitude)", "hw_cost_usd": 1700.0, "amort_months": 36, "monthly_power_usd": 22.0, "tok_per_sec": 12.0, "max_comfortable_ctx": 128000, "concurrency": 1, "pros": "Local inference, low fixed cost; a used 24 GB GPU with Magnitude expert offloading (Apache 2.0).", "cons": "~12 tok/s: slow for tight agent loops or parallel agents; requires ~250 GB of fast NVMe storage."}, {"id": "local_workstation", "name": "Local Workstation — Mac Studio Ultra / 2× RTX 4090–5090 + 192–512 GB RAM", "hw_cost_usd": 6500.0, "amort_months": 36, "monthly_power_usd": 38.0, "tok_per_sec": 32.0, "max_comfortable_ctx": 256000, "concurrency": 2, "pros": "Responsive single-agent inference, local data, no provider rate limits.", "cons": "High upfront cost; full DeepSeek V4.1 Flash Q4_K_M (571.6 GB) still requires offloading or ~600+ GB of memory."}, {"id": "local_cluster", "name": "Local Full-Weights — Server 768 GB–1 TB RAM / Multi-GPU (full Q4_K_M)", "hw_cost_usd": 18000.0, "amort_months": 36, "monthly_power_usd": 110.0, "tok_per_sec": 75.0, "max_comfortable_ctx": 1000000, "concurrency": 6, "pros": "Estimated cloud-like speed, 1M context, concurrent agents, local control.", "cons": "High fixed cost; evaluate against sustained cloud usage above ~$600/month."}], "migration_reference": {"author": "Mirko Brombin", "date": "2026-12-20", "pi_deepseek": {"harness": "Pi (native)", "provider": "Ollama Cloud", "model": "DeepSeek V4.1 Flash 1214", "minutes": 90, "windows": 3, "requests": 119, "fresh_input": 355127, "cached_input": 18177024, "cache_write": 0, "output": 80028}, "bito_1214": "https://bito.ai/blog/deepseek-v4-1-flash-1214-vs-1017/", "fireworks_run": "https://fireworks.ai/blog/deepseek-v4-1-flash-vs-astra-benchmarks", "native_pi": {"harness": "Pi (native)", "model": "GPT-6.3 Astra", "minutes": 5, "requests": 23, "cached_input": 4529992, "fresh_input": 18555, "cache_write": 0, "output": 7515}, "target_sample": {"harness": "Claude Code (native)", "model": "DeepSeek V4.1 Flash 1214", "minutes": 5, "requests": 14, "cached_input": 6869248, "fresh_input": 1144516, "cache_write": 0, "output": 5430}, "cache_share": 0.9959206753277475, "request_pace_factor": 1.0, "independent_cache_share": 0.966, "independent_source": "https://www.requesty.ai/blog/deepseek-v4-1-flash-1214-coding-benchmark", "cost_benchmark_source": "https://bito.ai/blog/deepseek-v4-1-flash-1214-benchmark-vs-claude-opus-sonnet-haiku/", "model_card": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"}, "target_model": {"id": "deepseek-v4.1-flash-1214", "name": "DeepSeek V4.1 Flash 1214", "release_date": "2026-12-14", "params_total_b": 763, "context_window": 1000000, "q4_km_gb": 571.6, "magnitude_min_vram_gb": 24, "magnitude_min_ram_gb": 64, "magnitude_min_nvme_gb": 250, "magnitude_3090_tps": 12.0, "note": "Open-weight migration candidate compared with Claude Opus 5.5 and recent GPT models for agentic coding and computer use (benchmark claims not independently verified)."}};
+const embedded = {"cloud_catalog": [{"id": "ollama_cloud", "name": "Ollama Cloud", "billing_model": "Included credits (3× on Pro/Max) + pay-as-you-go", "zdr": "0 days (US/EU)", "url": "https://ollama.com/pricing", "peak_in": 0.3, "peak_cache": 0.006, "peak_out": 1.2, "offpeak_in": 0.15, "offpeak_cache": 0.003, "offpeak_out": 0.6, "offpeak_note": "Off-peak outside 12:00–18:00 UTC Mon–Fri and throughout the weekend", "plans": [{"id": "ollama_payg", "label": "Ollama Cloud — Pay-as-you-go", "monthly_fee": 0.0, "included_credits": 0.0, "notes": "No subscription fee; pay per use"}, {"id": "ollama_pro", "label": "Ollama Cloud — Pro ($20/m → $60 credits)", "monthly_fee": 20.0, "included_credits": 60.0, "notes": "3× credit multiplier up to $60/month"}, {"id": "ollama_max", "label": "Ollama Cloud — Max ($100/m → $300 credits)", "monthly_fee": 100.0, "included_credits": 300.0, "notes": "3× credit multiplier up to $300/month, 10 concurrent requests"}, {"id": "ollama_team", "label": "Ollama Cloud — Team ($500/m → $1,000 credits)", "monthly_fee": 500.0, "included_credits": 1000.0, "notes": "Shared pool, unlimited users"}]}, {"id": "fireworks", "name": "Fireworks AI", "billing_model": "Serverless pay-per-token (Standard / Flex / Spot)", "zdr": "Zero data retention / optional sovereign deployment", "url": "https://fireworks.ai/pricing", "tiers": [{"id": "fw_standard", "label": "Fireworks — Standard (1214)", "in": 0.15, "cache": 0.003, "out": 0.6, "notes": "Session affinity, up to 99.6% cache hit, low latency"}, {"id": "fw_flex", "label": "Fireworks — Flex (1214)", "in": 0.075, "cache": 0.0, "out": 0.6, "notes": "Free cache reads ($0.00); designed for background workloads"}, {"id": "fw_spot", "label": "Fireworks — Spot (1214)", "in": 0.075, "cache": 0.0015, "out": 0.3, "notes": "Spare capacity, retries may be required"}, {"id": "fw_flex_spot", "label": "Fireworks — Flex Spot (1214)", "in": 0.0375, "cache": 0.0, "out": 0.3, "notes": "Tier 3+ and Enterprise only, spare capacity"}]}, {"id": "openrouter", "name": "OpenRouter", "billing_model": "Pay-per-token aggregator (+5.5% credit top-up fee)", "zdr": "Depends on the routed provider (optional ZDR filter)", "url": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214", "fee_mult": 1.055, "tiers": [{"id": "or_smart", "label": "OpenRouter — Illustrative lower-price route", "in": 0.12, "cache": 0.0024, "out": 0.48, "notes": "Illustrative route quote; actual endpoint rates and availability vary."}, {"id": "or_std", "label": "OpenRouter — Standard routing / high reliability", "in": 0.15, "cache": 0.003, "out": 0.6, "notes": "Primary ZDR endpoints (Fireworks/Baseten/Together) +5.5% fee"}]}, {"id": "opencode", "name": "OpenCode (Go & Console)", "billing_model": "Go subscription (5h/weekly caps) or Console pay-as-you-go", "zdr": "0 days (Go and Console on DeepSeek V4.1 Flash 1214)", "url": "https://opencode.ai/docs/console/go/", "go_peak_in": 0.3, "go_peak_cache": 0.006, "go_peak_out": 1.2, "go_offpeak_in": 0.15, "go_offpeak_cache": 0.003, "go_offpeak_out": 0.6, "plans": [{"id": "oc_go", "label": "OpenCode Go ($10/m → $100 allowance)", "monthly_fee": 10.0, "allowance": 100.0, "cap_5h_pct": 0.2, "cap_week_pct": 0.5, "notes": "Reported compatible with Pi, Claude Code and Codex. Caps: $20/5h, $50/week."}, {"id": "oc_go_plus", "label": "OpenCode Go Plus ($40/m → $200 allowance)", "monthly_fee": 40.0, "allowance": 200.0, "cap_5h_pct": 0.2, "cap_week_pct": 0.5, "notes": "Caps: $40/5h, $100/week. Optional extra usage through Console."}], "console": {"id": "oc_console", "label": "OpenCode Console / formerly Zen (-60% promotion)", "in": 0.12, "cache": 0.0024, "out": 0.48, "fee_mult": 1.046, "notes": "Prepaid (+4.6% + $0.31 top-up fee), no 5h/weekly cap"}}], "local_profiles": [{"id": "local_magnitude_3090", "name": "Local Budget — 1× RTX 3090 (24 GB) + 64 GB RAM + NVMe (Magnitude)", "hw_cost_usd": 1700.0, "amort_months": 36, "monthly_power_usd": 22.0, "tok_per_sec": 12.0, "max_comfortable_ctx": 128000, "concurrency": 1, "pros": "Local inference, low fixed cost; a used 24 GB GPU with Magnitude expert offloading (Apache 2.0).", "cons": "~12 tok/s: slow for tight agent loops or parallel agents; requires ~250 GB of fast NVMe storage."}, {"id": "local_workstation", "name": "Local Workstation — Mac Studio Ultra / 2× RTX 4090–5090 + 192–512 GB RAM", "hw_cost_usd": 6500.0, "amort_months": 36, "monthly_power_usd": 38.0, "tok_per_sec": 32.0, "max_comfortable_ctx": 256000, "concurrency": 2, "pros": "Responsive single-agent inference, local data, no provider rate limits.", "cons": "High upfront cost; full DeepSeek V4.1 Flash Q4_K_M (571.6 GB) still requires offloading or ~600+ GB of memory."}, {"id": "local_cluster", "name": "Local Full-Weights — Server 768 GB–1 TB RAM / Multi-GPU (full Q4_K_M)", "hw_cost_usd": 18000.0, "amort_months": 36, "monthly_power_usd": 110.0, "tok_per_sec": 75.0, "max_comfortable_ctx": 1000000, "concurrency": 6, "pros": "Estimated cloud-like speed, 1M context, concurrent agents, local control.", "cons": "High fixed cost; evaluate against sustained cloud usage above ~$600/month."}], "migration_reference": {"author": "Mirko Brombin", "date": "2026-12-20", "pi_deepseek": {"harness": "Pi (native)", "provider": "Ollama Cloud", "model": "DeepSeek V4.1 Flash 1214", "source": "builtin-pi-1214-4283", "minutes": 375.6108166666666, "time_basis": "active", "requests": 4283, "fresh_input": 9190943, "cached_input": 954734976, "cache_write": 0, "output": 2398437}, "pi_elapsed": {"harness": "Pi (native)", "provider": "Ollama Cloud", "model": "DeepSeek V4.1 Flash 1214", "minutes": 90, "windows": 3, "requests": 119, "fresh_input": 355127, "cached_input": 18177024, "cache_write": 0, "output": 80028}, "bito_1214": "https://bito.ai/blog/deepseek-v4-1-flash-1214-vs-1017/", "fireworks_run": "https://fireworks.ai/blog/deepseek-v4-1-flash-vs-astra-benchmarks", "native_pi": {"harness": "Pi (native)", "model": "GPT-6.3 Astra", "minutes": 5, "requests": 23, "cached_input": 4529992, "fresh_input": 18555, "cache_write": 0, "output": 7515}, "target_sample": {"harness": "Claude Code (native)", "model": "DeepSeek V4.1 Flash 1214", "minutes": 5, "requests": 14, "cached_input": 6869248, "fresh_input": 1144516, "cache_write": 0, "output": 5430}, "cache_share": 0.9959206753277475, "request_pace_factor": 1.0, "independent_cache_share": 0.966, "independent_source": "https://www.requesty.ai/blog/deepseek-v4-1-flash-1214-coding-benchmark", "cost_benchmark_source": "https://bito.ai/blog/deepseek-v4-1-flash-1214-benchmark-vs-claude-opus-sonnet-haiku/", "model_card": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"}, "target_model": {"id": "deepseek-v4.1-flash-1214", "name": "DeepSeek V4.1 Flash 1214", "release_date": "2026-12-14", "params_total_b": 763, "context_window": 1000000, "q4_km_gb": 571.6, "magnitude_min_vram_gb": 24, "magnitude_min_ram_gb": 64, "magnitude_min_nvme_gb": 250, "magnitude_3090_tps": 12.0, "note": "Open-weight migration candidate compared with Claude Opus 5.5 and recent GPT models for agentic coding and computer use (benchmark claims not independently verified)."}};
 
 const root=document.documentElement;
 
@@ -1306,7 +1312,7 @@ function workloadMetrics(list,pool=selectedWorkloads()){
  m.meanOut=reqs?weightedOut/reqs:0;return m;
 }
 function getScopedMetrics(){return workloadMetrics(selectedWorkloads());}
-const piRun=ref.pi_deepseek;
+const piRun=ref.pi_elapsed;
 const piInput=piRun.cached_input+piRun.fresh_input+piRun.cache_write;
 const piRatio=piRun.cached_input/piInput;
 function benchmarkComparison(m){
@@ -1319,9 +1325,9 @@ function benchmarkComparison(m){
   return [cell(name,{wrap:true}),cell(fmtDec(100*c,2)+"%"),cell(fmtDec(i*(1-c),3)),cell(fmtDec(o,3)),cell(price(flex)),cell(price(standard))];
  };
  return '<h3>DeepSeek on Pi · '+fmtDec(h,2)+' workload hours</h3>'+
- '<p>On December 19–20, 2026, I recorded 119 requests across three 30-minute windows with Pi and Ollama Cloud. In total, I used 355,127 fresh input tokens, 18,177,024 cached input tokens and 80,028 output tokens. This example uses the full 90 minutes, including pauses. The amount of work you finish in that time may vary.</p>'+
+ '<p>This separate timing example does not set the default forecast. On December 19–20, 2026, I recorded 119 requests across three 30-minute windows with Pi and Ollama Cloud. In total, I used 355,127 fresh input tokens, 18,177,024 cached input tokens and 80,028 output tokens. This example uses the full 90 minutes, including pauses. The amount of work you finish in that time may vary.</p>'+
  table(["Scenario","Cached","Fresh input (M)","Output (M)","Flex / mo","Standard / mo"],[
- row("Pi + DeepSeek 1214 · observed mix",piRatio),
+ row("Pi · 119-call elapsed example",piRatio),
  row("Requesty cache rate applied to Pi",ref.independent_cache_share),
  row("Fireworks long-run cache example applied to Pi",.996),
  row("Lower cache example applied to Pi",.90),
@@ -1332,8 +1338,9 @@ function benchmarkComparison(m){
  '<small>'+[ref.independent_source,ref.bito_1214,ref.fireworks_run,fw.url,"https://ollama.com/library/deepseek-v4.1-flash:1214-cloud"].map(u=>'<a href="'+esc(u)+'">'+esc(u)+'</a>').join(" · ")+'</small>';
 }
 function targetMetrics(m,choice=state.profile){
- const mode=choice==="auto"||!available(m,choice)?Object.keys(names).find(id=>available(m,id)):choice;
- let sample=(mode==="personalized"||mode==="pooled")?profiles().personalized:profiles().reference;
+ const mode=choice==="auto"||!available(m,choice)?
+   (state.harness==="pi"?(m.hasPace?"calibrated":"reference"):Object.keys(names).find(id=>available(m,id))):choice;
+ let sample=(mode==="personalized"||mode==="pooled")?profiles().personalized:mode==="reference"&&state.harness==="pi"?ref.pi_elapsed:profiles().reference;
  if(monthly)return replayTarget(m,sample,mode);
  if(mode==="calibrated"&&state.harness==="claude"){
   const candidates=workloads.filter(w=>w.key==="claude"&&eligible(w.a)&&rpm(w.a)&&/^(anthropic\/)?claude-/i.test(modelsText(w.a)));
@@ -1625,9 +1632,9 @@ function renderDetails(){
 function renderBenchmarks(){
  const p=ref.native_pi,d=ref.target_sample;
  $("benchmark-data").innerHTML=`<p>I ran two five-minute tests on ${esc(ref.date)}. I used native Pi without Claude Bridge for one task and Claude Code for another.</p>${table(["Sample","Model","Requests","Cached input","Fresh input","Output","Cache hit"],[p,d].map(v=>[cell(v.harness),cell(v.model),ncell(fmtInt(v.requests)),ncell(fmtInt(v.cached_input)),ncell(fmtInt(v.fresh_input)),ncell(fmtInt(v.output)),ncell(fmtDec(100*v.cached_input/(v.cached_input+v.fresh_input+v.cache_write),2)+"%")]))}
- <p>I used different tasks, so I didn’t use these tests to estimate a speed advantage. If your logs lack enough DeepSeek data, the report uses my separate 119-call Pi test or my 14-call Claude Code test. The Claude Code sample is small, so treat that estimate with caution.</p>
+ <p>I used different tasks, so I didn’t use these tests to estimate a speed advantage. Pi defaults to the cache share and mean output from my 4,283 calls on Ollama Cloud. Claude Code uses my 14-call test when personal logs are unavailable. The Claude Code sample is small, so treat that estimate with caution.</p>
  <p><strong>Independent evidence:</strong> <a href="${esc(ref.independent_source)}">Requesty’s 1214 benchmark</a> reports 87.6% solved and $0.132 per solved task, with 96.6% cache hits. Compared with 1017 it used fewer calls (39.2 vs 44.4) but more output tokens. <a href="${esc(ref.cost_benchmark_source)}">Bito’s coding tests</a> found much lower costs than Opus 5.5, but lower quality. Neither establishes a universal reduction in calls versus GPT or Claude. <a href="${esc(ref.model_card)}">DeepSeek model card</a>.</p>
- <p><strong>Reproduce:</strong> Run your own representative coding task in Pi with DeepSeek V4.1 Flash 1214 and audit the logs with <code>python3 go-open-weights-v1.0.0.py --agents pi --minutes 5 --model deepseek-v4.1-flash --anchor latest --no-interactive</code>. Repeat the same task and effort on your current model, compare completed tasks, requests, input, output and cache hit rates. For reliable cost comparisons use longer windows and several tasks.</p>`;
+ <p><strong>Reproduce:</strong> Run your own representative coding task in Pi with DeepSeek V4.1 Flash 1214 and audit the logs with <code>python3 agent_audit.py --agents pi --minutes 5 --model deepseek-v4.1-flash --anchor latest --no-interactive</code>. Repeat the same task and effort on your current model, compare completed tasks, requests, input, output and cache hit rates. For reliable cost comparisons use longer windows and several tasks.</p>`;
 }
 function renderRates(){
  $("rate-table").innerHTML=REPORT.cloud_catalog.map(p=>{
@@ -1751,7 +1758,7 @@ function calculation(list,m,r){
  math("H = "+list.map(w=>n(allocated(w))).join(" + ")+" ≈ "+n(m.monthlyHours)) +
  math("V = ∑ Hᵢ vᵢ ≈ "+esc(monthlyValue(m)))+'<small>V is the current API equivalent. Unpriced models are excluded from partial totals. Subscription fees are separate.</small>'+
  '<h3>2. Target volume in millions of tokens</h3>'+
- '<p>'+esc(destination()+" · "+names[t.mode]+" · "+u.requests+" requests over "+n(u.minutes)+(t.mode==="personalized"?" active minutes":" elapsed minutes")+(t.mode==="calibrated"?(u.contextSource?". Only the cache ratio and output per call come from the reference.":". Only tokens per call are taken from the reference."):"."))+'</p>'+
+ '<p>'+esc(destination()+" · "+names[t.mode]+" · "+u.requests+" requests over "+n(u.minutes)+(t.mode==="personalized"||u.time_basis==="active"?" active minutes":" elapsed minutes")+(t.mode==="calibrated"?(u.contextSource?". Only the cache ratio and output per call come from the reference.":". Only tokens per call are taken from the reference."):"."))+'</p>'+
  math((t.mode==="calibrated"?"N = 60 × ∑ Hᵢ rᵢ":"N = 60 × "+n(m.monthlyHours)+" × "+u.requests+" / "+n(u.minutes))+" ≈ "+n(t.calls))+
  (u.contextSource?math("Claude Code input per call = "+u.contextSource[0]+" / "+u.contextSource[1]+" ≈ "+n(u.contextSource[0]/u.contextSource[1])+" · reference cache = 6869248 / 8013764"):"")+
  math("S = N / "+u.requests+" ≈ "+n(t.calls/u.requests))+
@@ -1776,6 +1783,8 @@ $("target-harness").value=state.harness;
 $("target-harness").onchange=e=>{state.harness=e.target.value;state.profile="auto";renderAll()};
 function scenarioRows(m){
  return Object.entries(names).map(([id,label])=>{
+  if(state.harness==="pi"&&id==="calibrated")label="Built-in Pi average · 4,283 calls";
+  if(state.harness==="pi"&&id==="reference")label="Elapsed example · 119 calls";
   if(!available(m,id))return [label,id==="personalized"?"Need 30 active min and 100 calls":"Rescan for active time","-","-","-","-"];
   const t=targetMetrics(m,id),options=simulateProviders(m,id);
   const cost=k=>{const r=options.find(x=>x.id===k);return r.monthly==null?"Check limits":fmtUsd(r.monthly)+(stable(r)?"":" · check limits")};
@@ -1789,8 +1798,12 @@ function renderSimpleComparison(){
  renderEquation();
  const selected=selectedWorkloads(),m=workloadMetrics(selected),target=targetMetrics(m),paid=costTotal(selected);
  $("export").disabled=!m.agents;
- for(const option of $("migration-profile").options)option.disabled=!available(m,option.value);
- if(!available(m,state.profile))state.profile="auto";
+ const menu=$("migration-profile");
+ menu.options[0].textContent=state.harness==="pi"?"Default · Pi + DeepSeek (4,283 calls)":"Automatic · best available data";
+ menu.querySelector('[value="calibrated"]').hidden=state.harness==="pi";
+ menu.querySelector('[value="reference"]').textContent=state.harness==="pi"?"Elapsed-time example · 119 calls":"Elapsed-time example";
+ for(const option of menu.options)option.disabled=!available(m,option.value);
+ if(!available(m,state.profile)||(state.harness==="pi"&&state.profile==="calibrated"))state.profile="auto";
  $("migration-profile").value=state.profile;
  for(const [i,w] of workloads.entries())$("select-api-"+i).textContent=w.enabled?monthlyValue(workloadMetrics([w])):"";
  $("scenarios").innerHTML="";$("profile-summary").textContent="";$("migration-cards").innerHTML="";
@@ -1802,7 +1815,7 @@ function renderSimpleComparison(){
  const reason=target.mode==="personalized"?fmtInt(target.sample.requests)+" calls in "+fmtDec(target.sample.minutes,1)+" active minutes on this harness":target.mode==="calibrated"?"Your active request pace × reference tokens per call":"Elapsed time only. This is a sample scenario, not a personal forecast.";
  $("profile-summary").textContent=destination()+" · "+names[target.mode]+" · "+reason+". "+fmtDec(100*cacheRatio(m),2)+"% cached input. "+(state.harness==="claude"&&target.mode!=="personalized"?"Low confidence · only 14 reference calls. ":"")+"Source API equivalent "+monthlyValue(m)+"/mo.";
  $("scenarios").innerHTML=table(scenarioHeaders,scenarioRows(m).map(row=>row.map(x=>cell(x,{wrap:true}))));
- $("cache-warning").textContent="Automatic uses clean DeepSeek 1214 logs from the selected harness (at least 30 active minutes and 100 requests). Otherwise it combines your active call rate with reference tokens per call. Claude Code uses your mean input size when available. With no active timestamps, only an elapsed-time comparison is possible. Each run has a 30-second minimum and gaps over two minutes are excluded. The same number of hours may produce different results. Peak prices apply unless changed in Advanced.";
+ $("cache-warning").textContent="Pi defaults to my built-in 4,283-call sample. You can choose your own DeepSeek logs when available. Claude Code uses your mean input size when available. With no active timestamps, only an elapsed-time comparison is possible. Each run has a 30-second minimum and gaps over two minutes are excluded. The same number of hours may produce different results. Peak prices apply unless changed in Advanced.";
  if(monthly){
  $("profile-summary").textContent=destination()+" · "+names[target.mode]+" · "+fmtInt(target.calls)+" calls · "+fmtDec(100*target.offO,1)+"% off-peak · "+sourceInfo(target);
  $("cache-warning").textContent="Default uses recorded calls and input from the last 30 local calendar dates. Cache fraction and output per call come from the target. Manual schedule edits scale observed volumes. Session overlap is a proxy for concurrent requests.";
@@ -2054,6 +2067,10 @@ function sourceInfo(t){
  const w=workloads.find(w=>w.id===t.sample.source),a=t.sample;
  const sessions=a.sessions_count??a.session_count??(w&&w.a.window.mode==="max_history"?Object.keys(w.a.by_session||{}).length:0);
  const days=a.distinct_days??a.active_days;
+ if(t.mode==="calibrated"&&state.harness==="pi"){
+  const pct=100*a.cached_input/(a.cached_input+a.fresh_input+a.cache_write);
+  return "I measured "+fmtInt(a.requests)+" DeepSeek V4.1 Flash 1214 calls on Pi with Ollama Cloud. The built-in average is "+fmtDec(pct,4)+"% cached input and "+fmtDec(a.output/a.requests,2)+" output tokens per call. "+(monthly?"Your selection supplies the calls, input volume and timing.":"This older report uses your pace and my average tokens per call.");
+ }
  if(monthly&&t.mode==="calibrated")return "Reference cache and output from "+a.requests+" calls. Input and request counts come from your selected logs.";
  if(monthly&&t.mode==="reference")return "Elapsed-time example. Volumes come from the reference pace, not your actual call count.";
  if(t.mode==="reference")return "Example only · "+a.requests+" calls in "+a.minutes+" elapsed minutes. This snapshot cannot establish your active pace.";
@@ -2070,6 +2087,77 @@ function accountData(){
  }
  return [...map.entries()];
 }
+function cardContent(){
+ const {plan:r,t}=destinationEstimate();
+ const list=selectedWorkloads().filter(w=>allocated(w)>0),fees=costTotal(list);
+ const compare=t.mode!=="reference"&&fees.total>0;
+ const complete=fees.complete&&list.every(w=>trusted(w)&&billing(w).every(b=>b.mode==="subscription"));
+ const delta=Math.round(fees.total*100)-Math.round(r.monthly*100);
+ const savings=compare&&delta>0;
+ const hero=savings?money(delta/100):money(r.monthly);
+ const description=savings?(complete?"in potential monthly savings":"less per month"):compare&&delta<0?"per month, "+money(-delta/100)+" more":compare?"per month, same cost":"estimated per month";
+ const from=compare?money(fees.total)+"/mo in subscriptions":"Selected workload";
+ const to=money(r.monthly)+"/mo on "+billName(r);
+ const note=compare?(complete?"Assumes I cancel the plans behind this workload at list price.":"Based on known subscription prices. Other costs may vary."):t.mode==="reference"?"Illustrative example based on a timed sample.":"Estimate for the selected workload only.";
+ const extra=r.fixed&&r.extra>0?"Includes "+money(r.extra)+" in extra usage.":"";
+ const limit=r.capacityUnknown||/concurrent|queue/i.test(r.status)?"Concurrency limits may apply.":r.id==="fw_flex"?"Flex uses slower background processing.":r.id.includes("spot")?"Spot capacity may vary.":"";
+ const caveat=[savings&&!complete?"Savings require cancelling those plans.":"",extra,limit].filter(Boolean).join(" ");
+ return {hero,description,from,to,note,caveat,text:[hero+" "+description+" with DeepSeek V4.1 Flash.",from+" → "+to+".",note,caveat,"https://goopenweights.bromb.in/"].filter(Boolean).join("\n")};
+}
+async function makeCard(card){
+ const canvas=$("shareCanvas"),ctx=canvas.getContext("2d");
+ await Promise.all(["32px Bevan","28px Arvo","bold 28px Arvo"].map(f=>document.fonts.load(f)));
+ const css=getComputedStyle(root),color=k=>css.getPropertyValue("--"+k).trim();
+ const fg=color("fg"),muted=color("fg-muted"),accent=color("accent");
+ function line(text,x,y,size,fill,font="Arvo",max=1064,align="left",weight="400"){
+  do{ctx.font=weight+" "+size+"px "+font+ ", Georgia, serif";size--}while(ctx.measureText(text).width>max&&size>13);
+  ctx.textAlign=align;ctx.fillStyle=fill;ctx.fillText(text,x,y,max);
+ }
+ ctx.fillStyle=color("bg");ctx.fillRect(0,0,1200,630);
+ const glow=ctx.createRadialGradient(1090,-40,15,1090,-40,600);
+ glow.addColorStop(0,accent);glow.addColorStop(1,color("bg"));ctx.globalAlpha=.19;ctx.fillStyle=glow;ctx.fillRect(0,0,1200,630);
+ ctx.fillStyle=muted;ctx.globalAlpha=.20;
+ for(let x=14;x<1200;x+=26)for(let y=13;y<630;y+=26)ctx.fillRect(x,y,2,2);
+ ctx.globalAlpha=1;
+ line("Go Open Weights",64,78,35,fg,"Bevan");
+ line("goopenweights.bromb.in",1136,76,25,muted,"Arvo",430,"right");
+ line(card.hero,60,238,140,accent,"Bevan");
+ line(card.description,65,303,46,fg,"Bevan");
+ line("DeepSeek V4.1 Flash",66,370,34,fg,"Arvo",1050,"left","700");
+ ctx.fillStyle=color("surface");ctx.beginPath();ctx.roundRect(64,401,1072,92,22);ctx.fill();
+ line(card.from,92,458,28,muted,"Arvo",395);
+ ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";
+ ctx.beginPath();ctx.moveTo(515,447);ctx.lineTo(566,447);ctx.moveTo(552,433);ctx.lineTo(566,447);ctx.lineTo(552,461);ctx.stroke();
+ line(card.to,1108,458,30,fg,"Arvo",510,"right","700");
+ line(card.note,66,550,25,muted);
+ if(card.caveat)line(card.caveat,66,588,23,muted);
+ canvas.setAttribute("aria-label",card.text);
+ return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error()),"image/png"));
+}
+$("share").onclick=async()=>{
+ const dialog=$("shareDialog"),share=$("sendCard"),save=$("saveCard"),copy=$("copyCard"),status=$("shareStatus");
+ const card=cardContent();
+ status.textContent="Preparing image…";share.hidden=true;save.disabled=true;copy.disabled=true;
+ dialog.showModal();
+ try{
+  const blob=await makeCard(card);
+  const file=new File([blob],fileName+".png",{type:"image/png"});
+  save.disabled=false;
+  save.onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+  const payload={files:[file],title:"Go Open Weights"};
+  share.hidden=!(navigator.share&&navigator.canShare?.(payload));
+  share.onclick=async()=>{try{await navigator.share(payload)}catch(e){if(e.name!=="AbortError")status.textContent="Download the PNG to share it manually."}};
+  copy.disabled=false;
+  copy.onclick=async()=>{try{
+   if(window.ClipboardItem&&navigator.clipboard?.write){
+    await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);status.textContent="Image copied.";
+   }else{await navigator.clipboard.writeText(card.text);status.textContent="Text copied."}
+  }catch{status.textContent="Clipboard unavailable. Download the PNG instead."}};
+  copy.textContent=window.ClipboardItem&&navigator.clipboard?.write?"Copy image":"Copy text";
+  status.textContent="Only the image above is shared. Your logs stay private.";
+ }catch{status.textContent="Couldn’t create the image in this browser."}
+};
+
 function destinationEstimate(){
  const list=selectedWorkloads().filter(w=>allocated(w)>0),m=getScopedMetrics(),t=targetMetrics(m),plan=simulateProviders(m).find(p=>p.id===$("equation-plan").value);
  const title=!list.length?"Choose a workload first":plan?.monthly==null?"Check this plan’s limits":
@@ -2138,6 +2226,7 @@ function renderBill(c){
  const {plan:r,t}=c;
  $("why").textContent=billName(r)+" · "+tariff(r)+" · "+fmtInt(t.calls)+" projected calls";
  $("compare").innerHTML=breakdown(r,t);
+ if(t.sample.source==="builtin-pi-1214-4283")$("compare").innerHTML+='<small>Built-in Pi average · 4,283 DeepSeek calls · '+fmtDec(100*t.cM/(t.cM+t.fM||1),2)+'% cached · '+fmtDec(t.sample.output/t.sample.requests,2)+' output tokens per call</small>';
  if(cacheAlerts.size)$("compare").innerHTML+='<small>'+esc(cacheSummary())+'</small>';
 }
 
@@ -2146,6 +2235,7 @@ function guide(){
  historicalView(overview);
  const c=destinationEstimate(),{m,t,plan}=c;
  const enabled=!!m.agents;
+ $("share").hidden=page!==3||!enabled||!Number.isFinite(plan?.monthly);
  $("selectionHost").classList.toggle("more",more);
  document.querySelectorAll("#simple-selection .group").forEach(g=>{
   let hidden=true;
@@ -2166,14 +2256,14 @@ function guide(){
  $("next").textContent=["Choose workloads →","Continue →","See my results →","Export plan ↓"][page];
  if(!enabled){$("verdict").textContent="Select a workload";return}
  const source=sourceInfo(t);
- $("evidence").innerHTML='<b>'+esc(names[t.mode])+'</b><p>'+esc(source)+'</p><p>'+fmtDec(m.monthlyHours,1)+' workload hours × '+fmtDec(t.calls/m.monthlyHours,1)+' calls/hour ≈ '+fmtInt(t.calls)+' calls/month.</p><small>'+esc(state.harness==="pi"?"I recorded 119 requests across three 30-minute windows under moderate load with Pi and Ollama Cloud. In calibrated mode, the report combines your pace with the tokens per request from my test.":"I recorded just 14 requests in my Claude Code test. Cache hits and output can vary with the task.")+'</small>';
+ $("evidence").innerHTML='<b>'+esc(names[t.mode])+'</b><p>'+esc(source)+'</p><p>'+fmtDec(m.monthlyHours,1)+' workload hours × '+fmtDec(t.calls/m.monthlyHours,1)+' calls/hour ≈ '+fmtInt(t.calls)+' calls/month.</p><small>'+esc(state.harness==="pi"?"The separate 119-call trial is used only for the elapsed-time example.":"I recorded just 14 requests in my Claude Code test. Cache hits and output can vary with the task.")+'</small>';
  if(monthly){
  $("evidence").innerHTML="<b>"+esc(names[t.mode])+"</b><p>"+esc(source)+"</p><p>"+fmtInt(t.rawCalls)+" recorded calls · "+fmtInt(t.calls)+" modeled calls · "+fmtDec(100*t.offO,1)+"% off-peak</p><small>"+(t.keepInput?"The report uses your input size and call count to estimate cache hits and output for DeepSeek.":t.mode==="pooled"?"This comparison keeps your call count but uses DeepSeek’s average input size.":"This example replaces your call count with the reference pace.")+" Schedule edits scale the selected events. Peak runs 12:00 to 18:00 UTC on weekdays.</small>";
  }
  if(monthly&&t.sample.ollama_repriced_usd){
   $("evidence").innerHTML+='<p>Target sample alone · '+fmtUsd(t.sample.ollama_repriced_usd)+' at Ollama rates for its actual timestamps. '+fmtDec(100*t.sample.offpeak_requests/t.sample.requests,1)+'% of calls were off-peak. This is a list-price check, not an invoice.</p>';
  }
- $("trace").innerHTML=evidenceLog[state.harness].map(x=>'<p>'+esc(x.key+" · "+x.model+" · "+(x.reason||(x.key===profiles().personalized?.source?t.mode==="personalized"?"Used":"Available, overridden":"Shorter sample")))+'</p>').join("")||"<p>No logs from this harness for DeepSeek.</p>";
+ $("trace").innerHTML=evidenceLog[state.harness].map(x=>'<p>'+esc(x.key+" · "+x.model+" · "+(x.reason||(x.key===profiles().personalized?.source?(t.mode==="personalized"||t.mode==="pooled")?"Used":"Available by choice":"Shorter sample")))+'</p>').join("")||"<p>No personal DeepSeek sample for this harness. Built-in measurements are available.</p>";
  $("trace").innerHTML+="<small>Personal data needs 30 active minutes and 100 requests. A gap above two minutes starts a new run. Each run counts for at least 30 seconds. Coverage tells you how much data supports the estimate. It can’t predict accuracy.</small>";
  if(monthly)$("trace").innerHTML+=table(["Source","Calls","Off-peak","Input / call"],selectedWorkloads().map(w=>{const a=observed(w);return [cell(modelsText(w.a)),ncell(fmtInt(a.requests)),ncell(fmtInt(a.offpeak_requests)),ncell(fmtInt(a.input_tokens/a.requests||0))]}));
  $("capacity").textContent=(m.sessionData.missing?"Session timestamps are missing. Actual overlap is unknown.":"Observed peak of "+m.sessionData.peak+" overlapping sessions. Sessions approximate concurrent requests.")+" The schedule models "+m.agents+" simultaneous workload slots.";
@@ -2238,7 +2328,7 @@ $("file").onchange=async e=>{
   try{boot(data)}catch(error){boot(REPORT);throw error}
  }catch(err){
   if(!$("file")?.onchange||!$("path").children.length)boot(REPORT);
-  $("load-error").textContent="Could not read this file. Choose an Go Open Weights report.json.";
+  $("load-error").textContent="Could not read this file. Choose a Go Open Weights report.json.";
  }finally{e.target.value=""}
 };
 
@@ -2273,29 +2363,43 @@ function showReport(data,view){
 }
 const pick=byId("pickReport"),accept=byId("accept"),message=byId("importStatus");
 byId("versions").textContent="Go Open Weights · Viewer v"+VIEWER_VERSION;
-byId("getTool").hidden=!!offline;
-if(offline||handoff){
- byId("introText").textContent=offline?"Open your saved AI usage and cost report.":"Your scan is ready. Allow local network access if your browser asks. The scanner waits two minutes.";
- accept.textContent="I understand, open the report";
+const importMode=!!handoff||new URLSearchParams(location.search).has("import");
+byId("getTool").hidden=!!offline||importMode;
+function manualImport(){
+ byId("welcomeTitle").textContent="Open your report";
+ byId("introText").textContent="Choose report.json from the go-open-weights-report folder, or use the path printed by the scanner. Your browser reads the file on this device.";
+ accept.textContent="I understand. Choose report.json";
+ accept.disabled=false;accept.onclick=()=>pick.click();
 }
-accept.onclick=async()=>{
- if(!handoff&&!offline){pick.click();return}
- accept.disabled=true;
- try{
-  if(offline){
-   const {report,view}=JSON.parse(offline);
-   showReport(report,view);
-  }else{
-   message.textContent="Reading report.json from your computer…";
-   const response=await fetch("http://127.0.0.1:"+handoff[1]+"/"+handoff[2],{credentials:"omit",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(20000)});
-   if(!response.ok)throw Error();
-   showReport(await response.json());
-  }
- }catch{
-  message.textContent="Couldn’t open the report automatically. Choose the report.json saved by the scanner.";
-  accept.textContent="Choose report.json";accept.onclick=()=>pick.click();
- }finally{accept.disabled=false}
-};
+accept.onclick=()=>pick.click();
+if(offline){
+ byId("introText").textContent="Open your saved AI usage and cost report.";
+ accept.textContent="I understand, open the report";
+ accept.onclick=()=>{
+  try{const {report,view}=JSON.parse(offline);showReport(report,view)}
+  catch{manualImport();message.textContent="This saved report couldn’t be restored. Choose the original JSON."}
+ };
+}else if(importMode){
+ manualImport();
+ if(handoff){
+  byId("welcomeTitle").textContent="Opening your report…";
+  byId("introText").textContent="Allow local network access if prompted. If the scanner is on another device, choose the saved report.json instead.";
+  const abort=new AbortController();
+  const timer=setTimeout(()=>abort.abort(),15000);
+  let manual=false;
+  accept.onclick=()=>{manual=true;abort.abort();manualImport();pick.click()};
+  (async()=>{
+   try{
+    const response=await fetch("http://127.0.0.1:"+handoff[1]+"/"+handoff[2],{credentials:"omit",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:abort.signal});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(!manual)showReport(data);
+   }catch{
+    if(!manual){manualImport();message.textContent="Automatic import was blocked or the link expired. You can use the saved file without scanning again."}
+   }finally{clearTimeout(timer)}
+  })();
+ }
+}
 pick.onchange=async()=>{
  const file=pick.files[0];if(!file)return;
  try{showReport(JSON.parse(await file.text()))}
