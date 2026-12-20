@@ -53,6 +53,8 @@ When enough matching DeepSeek history is available, the viewer uses it to estima
 
 I once found that my Claude Bridge restarted Claude after every response, repeatedly writing almost the entire context to cache. Projecting that behavior across a month made the forecast misleading.
 
+If you are having the same issue, use my fork of the [Claude Bridge](https://github.com/mirkobrombin/pi-claude-bridge) that also makes Claude able to see images in Pi.
+
 Go Open Weights flags sustained bursts of unusually heavy cache writes. Those calls remain in your usage history. To see how much they affect the estimate, turn off **Skip unusual cache writes in forecasts** under **Workloads**.
 
 ## Privacy
