@@ -3019,7 +3019,7 @@ DISCLAIMER = (
     "provider dashboard before changing plans."
 )
 
-VERSION = "1.0.2"
+VERSION = "1.0.4"
 VIEWER = "https://goopenweights.bromb.in"
 
 
@@ -3149,6 +3149,28 @@ def select_native(reports):
             report["default_selected"]=True
 
 
+def mac_claude_status(root):
+    """Ask the installed CLI for status, retaining only an allowlisted plan hint."""
+    import subprocess
+    binary=shutil.which("claude")
+    if not binary:
+        return {}
+    try:
+        proc=subprocess.run([binary,"auth","status"],cwd=Path.home(),timeout=6,
+            stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+            env={**os.environ,"DISABLE_TELEMETRY":"1"})
+        if proc.returncode:
+            return {}
+        info=json.loads(proc.stdout)
+        if not isinstance(info,dict) or info.get("loggedIn") is not True or info.get("authMethod")!="claude.ai":
+            return {}
+        if info.get("configDirectory") and Path(info["configDirectory"]).expanduser().resolve()!=root.resolve():
+            return {}
+        return {k:info[k] for k in ("subscriptionType","rateLimitTier") if isinstance(info.get(k),str)}
+    except (OSError,ValueError,TypeError,subprocess.TimeoutExpired):
+        return {}
+
+
 def detect_billing(reports, discovered):
     roots = {a["id"]: a["roots"][0].parent for a in discovered}
     pi = read_object(roots["pi"] / "auth.json")
@@ -3158,6 +3180,15 @@ def detect_billing(reports, discovered):
     settings = settings if isinstance(settings, dict) else {}
     oauth = cr.get("claudeAiOauth") or {}
     oauth = oauth if isinstance(oauth, dict) else {}
+    auth_source="Claude local OAuth metadata"
+    root=roots["claude"]
+    current_config=Path(os.environ.get("CLAUDE_CONFIG_DIR",str(Path.home()/".claude"))).expanduser()
+    mac=sys.platform=="darwin" and root.resolve()==current_config.resolve()
+    desktop=mac and any(p.exists() for p in (Path.home()/"Library/Application Support/Claude",
+        Path("/Applications/Claude.app"),Path.home()/"Applications/Claude.app"))
+    if mac and not oauth and any(a.get("harness_id",a.get("agent")) in ("claude","pi-claude") for a in reports.values()):
+        oauth=mac_claude_status(root)
+        auth_source="Claude CLI status (current account only)"
     groups = {}
     openai_plans = {"plus": ("ChatGPT Plus", 20), "prolite": ("ChatGPT Pro 100", 100), "pro": ("ChatGPT Pro 200", 200), "promax": ("ChatGPT Pro 500", 500), "free": ("ChatGPT Free", 0)}
     claude_plans = {"pro": ("Claude Pro", 20), "max": ("Claude Max (tier unknown)", None), "max5x": ("Claude Max 5x", 100), "max20x": ("Claude Ultra / Max 20x", 200), "ultra": ("Claude Ultra", 200)}
@@ -3188,16 +3219,25 @@ def detect_billing(reports, discovered):
 
     def claude(first_party=True):
         base = settings.get("ANTHROPIC_BASE_URL") or os.environ.get("ANTHROPIC_BASE_URL", "")
-        if base and "api.anthropic.com" not in base:
+        if any(settings.get(k) or os.environ.get(k) for k in ("ANTHROPIC_AUTH_TOKEN","CLAUDE_CODE_USE_BEDROCK","CLAUDE_CODE_USE_VERTEX","CLAUDE_CODE_USE_FOUNDRY")):
+            return result("unknown","Custom endpoint (billing not verified)")
+        if base and not re.fullmatch(r"https://api[.]anthropic[.]com/?",str(base),re.I):
             return result("unknown", "Custom endpoint (billing not verified)")
         if settings.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY"):
             return result("api", "Anthropic API key")
         if oauth:
             tier = str(oauth.get("rateLimitTier") or "").lower().replace("_","").replace("-","")
-            plan = str(oauth.get("subscriptionType") or "").lower()
+            plan = re.sub(r"[-_ ]","",str(oauth.get("subscriptionType") or "").lower())
             plan = "max20x" if "max20x" in tier else "max5x" if "max5x" in tier else plan
             label, fee = claude_plans.get(plan, ("Claude subscription (tier unavailable)", None))
-            return result("subscription", label, fee, ("claude", str(roots["claude"])), "Claude local OAuth metadata")
+            if desktop and first_party:
+                hint=result("unknown","Claude Desktop account not confirmed",source="Desktop installed; CLI account may differ")
+                if plan in claude_plans:
+                    hint["cli_plan_hint"]=label
+                return hint
+            return result("subscription", label, fee, ("claude", str(roots["claude"])), auth_source)
+        if desktop and first_party:
+            return result("unknown","Claude Desktop account not confirmed",source="Desktop installed; plan unavailable")
         return result("unknown", "Claude Code authentication not verified")
     for aid, report in reports.items():
         aid = report.get("harness_id", aid)
@@ -3208,7 +3248,7 @@ def detect_billing(reports, discovered):
             if aid in ("codex","agy","claude") and provider in ("api","external","ollama"):
                 b=result("api" if provider=="api" else "unknown",{"api":"API usage","ollama":"Ollama route","external":"Third-party route"}[provider],source="Session metadata")
             elif aid == "pi-claude":
-                b = claude()
+                b = claude(False)
                 if b["mode"] == "unknown" and b["label"] == "Claude Code authentication not verified":
                     b = result("subscription", "Claude Bridge · Claude Code route (plan unverified)", source="Harness identity")
             elif aid == "pi":
@@ -3234,7 +3274,9 @@ def detect_billing(reports, discovered):
                     b = openai(tokens.get("id_token") or tokens.get("access_token"), tokens.get("account_id"), "Codex local OAuth metadata")
                 else:
                     b = result("unknown", "Codex authentication not verified")
-            elif aid == "claude" and ref and ref["provider"] == "Anthropic":
+            elif aid == "claude" and provider in ("","anthropic") and (
+                (ref and ref["provider"] == "Anthropic") or
+                re.match(r"^(?:claude-)?(?:opus|haiku|sonnet|fable)(?:-|$)",model.lower().rsplit("/",1)[-1])):
                 b = claude()
             elif aid == "claude":
                 route = endpoint_provider()
@@ -3248,6 +3290,34 @@ def detect_billing(reports, discovered):
                 b["source"] += " (historical billing not verified)"
             bindings.append(b)
         report["billing"] = bindings
+
+
+def confirm_claude_plan(reports, interactive):
+    pending = []
+    for key, r in reports.items():
+        if r.get("harness_id", key) != "claude" or r.get("historical_model"):
+            continue
+        for b in r.get("billing", []):
+            if b.get("cli_plan_hint") == "Claude Max (tier unknown)" or b.get("label") == "Claude Max (tier unknown)":
+                b.update(mode="subscription", label="Claude Max (tier unknown)",
+                         source="CLI reports Max. Desktop account and tier unconfirmed.",
+                         plan_family="max", tier_confirmed=False)
+                pending.append(b)
+    if not pending:
+        return
+    print("  Claude Max detected in the CLI. Check which plan covers your Claude Code sessions.", file=sys.stderr)
+    if not interactive:
+        return
+    try:
+        answer = input("  [1] Max 5x ($100)  [2] Ultra / Max 20x ($200)  [Enter] Decide in Overview: ").strip()
+    except EOFError:
+        return
+    options = {"1": ("Claude Max 5x", 100), "2": ("Claude Ultra / Max 20x", 200)}
+    if answer in options:
+        label, fee = options[answer]
+        for b in pending:
+            b.update(label=label, monthly_fee_usd=fee, group=b.get("group") or "confirmed-claude",
+                     source="User confirmed the plan in the scanner", tier_confirmed=True)
 
 
 def parse_duration(raw):
@@ -3419,6 +3489,9 @@ def main() -> None:
                 agents_reports[aid] = parent
 
     detect_billing(agents_reports, discovered)
+    confirm_claude_plan(agents_reports, not args.no_interactive and sys.stdin.isatty())
+    if any(not a.get("historical_model") and b["label"] in ("Claude Desktop account not confirmed","Claude Code authentication not verified","Claude Max (tier unknown)") for a in agents_reports.values() for b in a["billing"]):
+        print("  Claude plan not confirmed. Choose your plan in Overview if you use a subscription.",file=sys.stderr)
     select_native(agents_reports)
     for key,a in agents_reports.items():
         a["skip_cache_anomalies"]=not args.include_cache_anomalies
